@@ -1,0 +1,197 @@
+<div class="calculator-page">
+  <!-- Title -->
+  <div class="text-center mb-5">
+    <h1 class="display-5 fw-bold text-primary mb-3">
+      <i class="bi bi-calculator me-2"></i>
+      SLA Deadline Calculator
+    </h1>
+    <p class="lead text-muted">
+      Calculate complaint resolution deadlines based on business hours, weekends, and holidays
+    </p>
+  </div>
+
+  <!-- Error Message -->
+  @if (errorMessage()) {
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+      <i class="bi bi-exclamation-triangle me-2"></i>
+      {{ errorMessage() }}
+      <button type="button" class="btn-close" (click)="errorMessage.set('')"></button>
+    </div>
+  }
+
+  <!-- Calculator Card -->
+  <div class="card shadow-lg border-0 mb-4">
+    <div class="card-body p-4">
+      <h4 class="card-title mb-4">
+        <i class="bi bi-calculator-fill text-primary me-2"></i>
+        Calculate SLA
+      </h4>
+
+      <!-- Priority Selection -->
+      <div class="mb-4">
+        <label class="form-label fw-semibold">Complaint Priority *</label>
+        <div class="row g-3">
+          @for (option of priorityOptions; track option.value) {
+            <div class="col-md-4">
+              <div class="card priority-card h-100"
+                   [class.selected]="selectedPriority === option.value"
+                   [class.border-{{option.color}}]="selectedPriority === option.value"
+                   (click)="selectedPriority = option.value">
+                <div class="card-body text-center">
+                  <i class="bi {{option.icon}} fs-3 text-{{option.color}} mb-3"></i>
+                  <h6 class="card-title">{{option.label}}</h6>
+                  <p class="card-text small text-muted">{{option.hours}} business hours</p>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Date & Time -->
+      <div class="mb-4">
+        <label class="form-label fw-semibold">Capture Date & Time *</label>
+        <input type="datetime-local" 
+               class="form-control form-control-lg" 
+               [(ngModel)]="captureDateTime">
+        <div class="form-text">
+          <i class="bi bi-info-circle me-1"></i>
+          Select when the complaint was captured
+        </div>
+      </div>
+
+      <!-- Description -->
+      <div class="mb-4">
+        <label class="form-label fw-semibold">Description (Optional)</label>
+        <textarea class="form-control" 
+                  rows="3" 
+                  placeholder="Brief description of the complaint..."
+                  [(ngModel)]="description"></textarea>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="d-flex gap-3">
+        <button class="btn btn-primary btn-lg px-5" 
+                (click)="calculateSLA()"
+                [disabled]="!selectedPriority || !captureDateTime || isLoading()">
+          @if (isLoading()) {
+            <span class="spinner-border spinner-border-sm me-2"></span>
+            Calculating...
+          } @else {
+            <i class="bi bi-calculator-fill me-2"></i>
+            Calculate SLA
+          }
+        </button>
+
+        <button class="btn btn-outline-secondary btn-lg px-4" 
+                (click)="resetForm()">
+          <i class="bi bi-arrow-clockwise me-2"></i>
+          Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results Section -->
+  @if (showResult() && result()) {
+    <div class="card shadow-lg border-success">
+      <div class="card-header bg-success text-white">
+        <h5 class="mb-0">
+          <i class="bi bi-check-circle-fill me-2"></i>
+          SLA Calculation Result
+        </h5>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <!-- Input Details -->
+          <div class="col-lg-6 mb-4">
+            <h6 class="text-muted mb-3">Input Details</h6>
+            <div class="table-responsive">
+              <table class="table table-hover">
+                <tbody>
+                  <tr>
+                    <th>Priority:</th>
+                    <td>
+                      <span class="badge bg-{{getPriorityColor(result().request.priority)}} fs-6">
+                        {{getPriorityLabel(result().request.priority)}}
+                      </span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th>SLA Hours:</th>
+                    <td class="fw-bold">{{result().request.priority}} business hours</td>
+                  </tr>
+                  <tr>
+                    <th>Capture Time:</th>
+                    <td class="fw-bold">{{result().request.captureDateTime | date:'medium'}}</td>
+                  </tr>
+                  <tr>
+                    <th>Day of Week:</th>
+                    <td class="fw-bold">{{result().request.captureDateTime | date:'EEEE'}}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Result -->
+          <div class="col-lg-6 mb-4">
+            <h6 class="text-muted mb-3">Resolution Deadline</h6>
+            <div class="text-center py-4">
+              <div class="display-5 fw-bold text-success mb-3">
+                {{result().response.deadline | date:'medium'}}
+              </div>
+              <div class="fs-5 mb-4">
+                <i class="bi bi-calendar-week me-2"></i>
+                {{result().response.deadline | date:'EEEE'}}
+              </div>
+              <div class="alert alert-success">
+                <div class="d-flex align-items-center">
+                  <i class="bi bi-clock-history fs-3 me-3"></i>
+                  <div class="text-start">
+                    <h6 class="alert-heading mb-1">Time to Resolve</h6>
+                    <p class="mb-0 fs-5">{{getTimeDifference()}}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Test Cases -->
+  <div class="mt-5">
+    <h4 class="mb-4">
+      <i class="bi bi-lightning-charge text-primary me-2"></i>
+      Quick Test Examples
+    </h4>
+    <div class="row g-4">
+      @for (test of testCases; track test.priority) {
+        <div class="col-md-4">
+          <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body">
+              <div class="d-flex align-items-center mb-3">
+                <span class="badge bg-{{getPriorityColor(test.priority)}} me-2">
+                  {{getPriorityLabel(test.priority)}}
+                </span>
+                <span class="text-muted">{{test.priority}}h</span>
+              </div>
+              <p class="card-text small mb-3">{{test.desc}}</p>
+              <p class="card-text small text-muted mb-3">
+                <i class="bi bi-clock me-1"></i>
+                {{test.time}}
+              </p>
+              <button class="btn btn-sm btn-outline-primary w-100" 
+                      (click)="loadTestCase(test.priority)">
+                <i class="bi bi-play-circle me-1"></i>
+                Use This Example
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>
